@@ -29,16 +29,14 @@ A self-hosted web application for managing your music library with SpotiFLAC int
    # Edit .env (Spotify API credentials are optional)
    ```
 
-3. **Create the data folders** (the container runs as uid 1000; if Docker creates them, they're owned by root and SpotiFLAC can't write)
-   ```bash
-   mkdir -p data/spotiflac_home downloads
-   sudo chown -R 1000:1000 data downloads
-   ```
+3. **Point it at your music** by setting `HOST_MUSIC_PATH` in `.env` (default `./music`). It's mounted at `/music`, which is both the library that gets scanned and where downloads land. The folder must be writable by uid 1000. `data/` is chowned to uid 1000 automatically when the container starts.
 
-4. **Build and start**
+4. **Pull and start** (the image is built by GitHub Actions and published to `ghcr.io/notlugozzi/spotiflac-web:main`)
    ```bash
-   docker compose up -d --build
+   docker compose pull
+   docker compose up -d
    ```
+   To build locally instead, run `docker build -t ghcr.io/notlugozzi/spotiflac-web:main src`.
 
 5. **Access the web interface**
    ```
@@ -108,7 +106,7 @@ A self-hosted web application for managing your music library with SpotiFLAC int
 | `QUOTA_BACKOFF` / `QUOTA_CEILING` / `QUOTA_MEMORY_DAYS` | Cut after a penalty, ceiling factor, how long a penalty limits the ceiling | `0.8` / `0.9` / `7` |
 | `MIN_FREE_GB` | Hold jobs while the downloads disk has less than this many GB free (a running job stops, keeps what it has, and resumes once there's room); `0` = off | `10` |
 | `SPOTIFLAC_RETRY_MINUTES` | How long a failed job keeps retrying | `30` |
-| `SPOTIFLAC_REGISTRIES` | Extension registry URLs (comma-separated; empty = SpotiFLAC defaults) | *(empty)* |
+| `SPOTIFLAC_REGISTRIES` | Extension registry URLs (comma-separated). SpotiFLAC has no built-in registry, so with none no extension installs and every track ends up "not attempted" | `https://raw.githubusercontent.com/mornyeapp/Mornye-Extension/main/registry.json` |
 | `SPOTIFLAC_DEBUG` | Verbose SpotiFLAC / Turnstile logging | `0` |
 | `SPOTIFLAC_PLAYLIST_FOLDER_STRUCTURE` | Top folder for playlist downloads | `{playlist_name}` |
 | `SPOTIFLAC_FOLDER_STRUCTURE` | Folders below it (and for albums/tracks) | `{album_artist}/[{year}] {album}` |
@@ -159,11 +157,11 @@ The Settings page shows all four credentials masked to their last character; the
 
 | Volume | Purpose | Mount Point |
 |--------|---------|-------------|
-| `spotiflac_data` | Database persistence | `/app/data` |
-| Your music library | Existing music files | `/music` (read-only) |
-| Downloads folder | New downloads | `/app/downloads` |
+| `./data` | Database persistence | `/app/data` |
+| `./data/spotiflac_home` | SpotiFLAC sessions and grants | `/home/spotiflac/.spotiflac` |
+| `HOST_MUSIC_PATH` (default `./music`) | Music library and new downloads | `/music` |
 
-your music library and the download folder can coexist in the same directory, if you want to avoid having to move or symlink things manually
+The compose file shares one folder between the library and downloads (`DOWNLOAD_PATH=/music`). To keep them apart, mount a second folder and point `DOWNLOAD_PATH` at it. With a shared folder, the library check (`LIBRARY_CHECK_HOURS`) covers the whole library.
 ## Usage
 
 ### Dashboard
@@ -366,13 +364,13 @@ What can hold up downloads: the public download servers (scheduled breaks, outag
 
 ```
 .
-├── docker-compose.yml      # Deployment: builds ./src, maps port 5900 -> 8080
+├── docker-compose.yml      # Deployment: ghcr image, maps port 5900 -> 8080
 ├── .env.example            # Copy to .env (git-ignored)
 ├── .github/workflows/      # Image build (context ./src)
 ├── CHANGELOG.md            # Changes on top of upstream
 ├── docs/                   # dashboard-preview.png, screenshots/ (README images, demo data)
 ├── data/                   # Runtime state, created on the host (git-ignored)
-├── downloads/              # Finished downloads (git-ignored)
+├── music/                  # Default library + downloads mount (git-ignored)
 └── src/                    # Application (Docker build context)
     ├── Dockerfile
     ├── requirements.txt
@@ -410,7 +408,8 @@ There is no automated test suite yet (upstream's `pytest tests/` referred to a f
 
 **SpotiFLAC downloads failing**
 - A job showing **waiting** is not failing: the download servers are on a scheduled break or rate limiting, and it resumes on its own
-- `Permission denied` under `/home/spotiflac/.spotiflac`: `data/spotiflac_home` and `downloads` must be owned by uid 1000
+- Every track **not attempted**: no extensions are installed. Check that `SPOTIFLAC_REGISTRIES` points at a reachable registry and `SPOTIFLAC_SERVICE` uses `ext:` IDs
+- `Permission denied` writing downloads: the folder behind `HOST_MUSIC_PATH` must be writable by uid 1000 (the container logs a warning at startup if it isn't). `data/` is fixed automatically unless the container is started with `--user`
 - Set `SPOTIFLAC_DEBUG=1` and recreate the container for verbose provider / Turnstile logs; runner messages appear in the app log live as `[runner] …` (per-request HTTP lines filtered out). Docker keeps up to 5 GB of logs (`logging` in `docker-compose.yml`).
 
 **Library scan not finding files**

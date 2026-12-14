@@ -71,7 +71,12 @@ class Settings(BaseSettings):
     library_check_hours: float = Field(default=6)
     spotiflac_retry_minutes: int = Field(default=30)
     spotiflac_binary_path: str = Field(default="/opt/spotiflac-venv/bin/spotiflac")
-    spotiflac_registries: str = Field(default="")
+    # SpotiFLAC has no built-in registry: without one no extension installs
+    # and every track ends "not attempted". The official registry moved from
+    # spotiflacapp to mornyeapp.
+    spotiflac_registries: str = Field(
+        default="https://raw.githubusercontent.com/mornyeapp/Mornye-Extension/main/registry.json"
+    )
 
     # Skip tracks already in the download history, even if their files have
     # left downloads/ (copied to Plex on another host, etc.)
