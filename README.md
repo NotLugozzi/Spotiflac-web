@@ -21,8 +21,6 @@ A self-hosted web application for managing your music library with SpotiFLAC int
 
 ### Using Docker Compose
 
-This repository is a modified fork of [NotLugozzi/Spotiflac-web](https://github.com/NotLugozzi/Spotiflac-web); see `CHANGELOG.md` for what changed. The image is built locally from `./src` (works on ARM64 hosts such as a Raspberry Pi).
-
 1. **Get the source** and open the project folder (the one containing `docker-compose.yml`).
 
 2. **Configure environment**
