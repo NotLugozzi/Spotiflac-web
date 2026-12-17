@@ -326,10 +326,7 @@ _UNSAFE = re.compile(r'[\\/*?:"<>|]')
 
 
 def safe(value, fallback=""):
-    # A slash separates words ("AC/DC", "Future/New Traditionalists"): keep
-    # them apart with "-" instead of gluing them together
-    value = re.sub(r"[\\/]", "-", str(value or ""))
-    value = re.sub(r"\s+", " ", _UNSAFE.sub("", value)).strip().rstrip(".").strip()
+    value = re.sub(r"\s+", " ", _UNSAFE.sub("", str(value or ""))).strip().rstrip(".").strip()
     return value or fallback
 
 

@@ -1,14 +1,8 @@
 """
 Break monitor for the upstream SpotiFLAC download servers.
 
-Current status page (Mornye, https://status.zarz.moe/api/status):
-
-    components = [{"name": "API Gateway" | "Qobuz" | "Tidal" | "Deezer" |
-                   "Amazon Music", "status": "op" | "dg" | "dn", ...}]
-
-It has no break schedule, so only "down" pauses the queue. The old page
-(https://spotbye.qzz.io, now gone) also published scheduled breaks; that
-format is still understood:
+The servers behind tidal-web / qobuz-web / amazon pause on a schedule. The
+public status page (https://spotbye.qzz.io) exposes it at /api/status:
 
     spotiflac.breaks.<provider> = {"enabled": true, "is_break": true,
                                    "remaining_minutes": 113, "available": true}
@@ -88,43 +82,6 @@ def format_minutes(minutes: Optional[int]) -> str:
     return f"{minutes} min"
 
 
-def parse_status(payload: Dict[str, Any]) -> Dict[str, Dict[str, Any]]:
-    """Per-provider ``{is_break, remaining_minutes, status}`` from either
-    status page format (see the module docstring)."""
-    if isinstance(payload.get("components"), list):
-        # status.zarz.moe: no break schedule, only op / dg / dn per component.
-        # Degraded still serves downloads; the gateway being down takes every
-        # provider behind it down.
-        comps = {
-            str(c.get("name", "")).split()[0].lower(): c.get("status")
-            for c in payload["components"] if isinstance(c, dict) and c.get("name")
-        }
-        gateway_down = comps.pop("api", None) == "dn"
-        return {
-            name: {
-                "is_break": False,
-                "remaining_minutes": None,
-                "status": "down" if gateway_down or status == "dn" else "up",
-            }
-            for name, status in comps.items()
-        }
-
-    # Legacy spotbye.qzz.io format
-    data = payload.get("spotiflac") or {}
-    breaks = data.get("breaks") or {}
-    statuses = data.get("status") or {}
-    providers = {}
-    for name in set(breaks) | set(statuses):
-        brk = breaks.get(name) if isinstance(breaks.get(name), dict) else {}
-        scheduled = bool(brk.get("available") and brk.get("enabled"))
-        providers[name] = {
-            "is_break": scheduled and bool(brk.get("is_break")),
-            "remaining_minutes": brk.get("remaining_minutes") if scheduled else None,
-            "status": statuses.get(name),
-        }
-    return providers
-
-
 class BreakMonitor:
     """Polls the status page and answers "can we download right now?"."""
 
@@ -152,7 +109,7 @@ class BreakMonitor:
                 headers={"Cache-Control": "no-cache"},
             )
             resp.raise_for_status()
-            providers = parse_status(resp.json())
+            data = resp.json().get("spotiflac") or {}
         except Exception as e:
             with self._lock:
                 self._last_error = f"{type(e).__name__}: {e}"
@@ -160,6 +117,17 @@ class BreakMonitor:
             return
 
         now = time.time()
+        breaks = data.get("breaks") or {}
+        statuses = data.get("status") or {}
+        providers = {}
+        for name in set(breaks) | set(statuses):
+            brk = breaks.get(name) if isinstance(breaks.get(name), dict) else {}
+            scheduled = bool(brk.get("available") and brk.get("enabled"))
+            providers[name] = {
+                "is_break": scheduled and bool(brk.get("is_break")),
+                "remaining_minutes": brk.get("remaining_minutes") if scheduled else None,
+                "status": statuses.get(name),
+            }
 
         with self._lock:
             first = self._fetched_at is None
