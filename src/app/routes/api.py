@@ -1228,7 +1228,7 @@ def reset_track_failures(spotify_id: str, db: Session = Depends(get_db)):
 
 @router.get("/break-status")
 async def break_status():
-    """Upstream download server break schedule (from the spotbye status page)."""
+    """Upstream download server break schedule (from the Mornye status page)."""
     return get_break_monitor().snapshot()
 
 

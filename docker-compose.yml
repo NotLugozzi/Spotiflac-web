@@ -1,6 +1,9 @@
 services:
   spotiflac-web:
     image: ghcr.io/notlugozzi/spotiflac-web:main
+    # `docker compose pull` uses the published image; `docker compose up -d
+    # --build` builds this checkout instead (e.g. local changes, ARM hosts)
+    build: ./src
     container_name: spotiflac-web
     restart: unless-stopped
     ports:

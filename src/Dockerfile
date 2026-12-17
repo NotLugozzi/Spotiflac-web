@@ -10,6 +10,14 @@ RUN apt-get update && apt-get install -y --no-install-recommends \
     zlib1g-dev \
     && rm -rf /var/lib/apt/lists/*
 
+# 32-bit platforms (arm/v7, 386) get no cffi/cryptography wheels: build them from source
+ARG TARGETARCH
+RUN case "$TARGETARCH" in arm|386) \
+        apt-get update && apt-get install -y --no-install-recommends \
+            libffi-dev libssl-dev pkg-config rustc cargo \
+        && rm -rf /var/lib/apt/lists/* ;; \
+    esac
+
 # Install Python dependencies for FastAPI app
 COPY requirements.txt .
 RUN pip install --no-cache-dir --user -r requirements.txt
@@ -24,7 +32,11 @@ RUN python -m venv /opt/spotiflac-venv \
     && echo "class Dummy:\n    def __getattr__(self, name):\n        return Dummy()\n    def __call__(self, *args, **kwargs):\n        return Dummy()\nimport sys\nsys.modules[__name__] = Dummy()" > /opt/spotiflac-venv/lib/python3.11/site-packages/webview/__init__.py \
     && sed -i 's/time_to_wait_captcha: float = 5/time_to_wait_captcha: float = 30/g' /opt/spotiflac-venv/lib/python3.11/site-packages/pydoll/browser/tab.py \
     && { f=/opt/spotiflac-venv/lib/python3.11/site-packages/pydoll/sync/_generated.py; \
-         [ ! -f "$f" ] || sed -i 's/time_to_wait_captcha: float=5/time_to_wait_captcha: float=30/g' "$f"; }
+         [ ! -f "$f" ] || sed -i 's/time_to_wait_captcha: float=5/time_to_wait_captcha: float=30/g' "$f"; } \
+    # Monochrome moved: monochrome.tf now redirects to monochrome.st
+    # (2026-12; the monochrome.samidy.com fallback no longer answers)
+    && sed -i 's#"https://monochrome.tf/"#"https://monochrome.st/"#' \
+         /opt/spotiflac-venv/lib/python3.11/site-packages/SpotiFLAC/core/signed_session_mono.py
 
 # Production stage
 FROM python:3.11-slim

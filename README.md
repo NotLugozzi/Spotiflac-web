@@ -36,7 +36,7 @@ A self-hosted web application for managing your music library with SpotiFLAC int
    docker compose pull
    docker compose up -d
    ```
-   To build locally instead, run `docker build -t ghcr.io/notlugozzi/spotiflac-web:main src`.
+   To build this checkout locally instead (local changes, or a platform the published image lacks), run `docker compose up -d --build`.
 
 5. **Access the web interface**
    ```
@@ -112,7 +112,7 @@ A self-hosted web application for managing your music library with SpotiFLAC int
 | `SPOTIFLAC_FOLDER_STRUCTURE` | Folders below it (and for albums/tracks) | `{album_artist}/[{year}] {album}` |
 | `SPOTIFLAC_ALBUM_TRACK_FORMAT` / `SPOTIFLAC_SINGLE_TRACK_FORMAT` | File name (`{track}` is the album track number) | `{track} - {artists} - {title}` |
 | `HISTORY_SKIP_REDOWNLOAD` | Don't re-download tracks in Track History, even if the file was moved away | `true` |
-| `BREAK_STATUS_URL` | Download-server status page polled for scheduled breaks | `https://spotbye.qzz.io/api/status` |
+| `BREAK_STATUS_URL` | Download-server status page polled for scheduled breaks | `https://status.zarz.moe/api/status` |
 | `BREAK_POLL_SECONDS` / `BREAK_GATE_DOWNLOADS` | Poll interval; hold the queue during breaks | `60` / `true` |
 | `DISCOVERY_MAX_API_CALLS` / `DISCOVERY_MIN_INTERVAL_HOURS` | Spotify API budget per Discovery run; minimum time between full runs | `40` / `24` |
 | `SPOTIFY_DISCOVERY_MAX_PLAYLISTS` / `SPOTIFY_DISCOVERY_MAX_CATEGORIES` | Discovery size per category / number of categories | `20` / `15` |

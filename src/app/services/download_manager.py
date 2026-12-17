@@ -480,7 +480,9 @@ class DownloadManager:
                     download_id=download.id,
                     album_id=download.album_id,
                     spotify_url=download.spotify_url,
-                    output_path=download.output_path or settings.download_path,
+                    # Always the current download folder: a stored path can be
+                    # stale (e.g. /app/downloads after moving to DOWNLOAD_PATH=/music)
+                    output_path=settings.download_path,
                     services=settings.spotiflac_services,
                     retry_minutes=settings.spotiflac_retry_minutes,
                     title=download.title,
