@@ -24,9 +24,10 @@ RUN pip install --no-cache-dir --user -r requirements.txt
 
 # Create an isolated venv for SpotiFLAC to avoid dependency conflicts (pydantic, httpx, dotenv)
 RUN python -m venv /opt/spotiflac-venv \
-    # pydoll 3.x made ShadowRoot.inner_html a method; SpotiFLAC 5.0.1's Turnstile
-    # solver still awaits it as a property, so it never finds the checkbox
-    && /opt/spotiflac-venv/bin/pip install --no-cache-dir "spotiflac==5.0.1" "pydoll-python>=2.19.0,<3" \
+    # 5.0.1 passes Turnstile but never reads the grant, so every download times out.
+    # pydoll 3.x made ShadowRoot.inner_html a method; the Turnstile solver still
+    # awaits it as a property, so it never finds the checkbox
+    && /opt/spotiflac-venv/bin/pip install --no-cache-dir "spotiflac==5.0.6" "pydoll-python>=2.19.0,<3" \
     && mkdir -p /opt/spotiflac-venv/lib/python3.11/site-packages/webview \
     && echo "class Dummy:\n    def __getattr__(self, name):\n        return Dummy()\n    def __call__(self, *args, **kwargs):\n        return Dummy()\nimport sys\nsys.modules[__name__] = Dummy()" > /opt/spotiflac-venv/lib/python3.11/site-packages/webview/__init__.py \
     && sed -i 's/time_to_wait_captcha: float = 5/time_to_wait_captcha: float = 30/g' /opt/spotiflac-venv/lib/python3.11/site-packages/pydoll/browser/tab.py \
@@ -69,6 +70,7 @@ COPY --chown=spotiflac:spotiflac app/ ./app/
 COPY --chown=spotiflac:spotiflac migrations/ ./migrations/
 COPY --chown=spotiflac:spotiflac scripts/ ./scripts/
 COPY --chown=spotiflac:spotiflac requirements.txt .
+COPY docker-entrypoint.sh /usr/local/bin/docker-entrypoint.sh
 
 # Create necessary directories
 RUN mkdir -p /data /music /app/downloads /home/spotiflac/.spotiflac \
@@ -82,8 +84,9 @@ ENV DATABASE_URL=sqlite:///./data/spotiflac.db
 ENV MUSIC_LIBRARY_PATH=/music
 ENV DOWNLOAD_PATH=/app/downloads
 
-# Switch to non-root user
-USER spotiflac
+# Runs as root only to fix bind-mount ownership, then drops to spotiflac
+ENV HOME=/home/spotiflac
+ENTRYPOINT ["/usr/local/bin/docker-entrypoint.sh"]
 
 # Expose port
 EXPOSE 8080

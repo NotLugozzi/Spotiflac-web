@@ -1,7 +1,6 @@
 services:
   spotiflac-web:
-    build: ./src
-    image: spotiflac-web-local
+    image: ghcr.io/notlugozzi/spotiflac-web:main
     container_name: spotiflac-web
     restart: unless-stopped
     ports:
@@ -17,8 +16,9 @@ services:
     volumes:
       # Database persistence
       - ./data:/app/data
-      # Your downloads directory (where files arrive before you move them to Plex)
-      - ./downloads:/app/downloads
+      # Music library; downloads land here too (DOWNLOAD_PATH=/music).
+      # Set HOST_MUSIC_PATH in .env to point at an existing library
+      - ${HOST_MUSIC_PATH:-./music}:/music
       # Persist SpotiFLAC cached sessions/grants
       - ./data/spotiflac_home:/home/spotiflac/.spotiflac
     healthcheck:
