@@ -83,7 +83,7 @@ class Settings(BaseSettings):
     history_skip_redownload: bool = Field(default=True)
 
     # Upstream break monitor (download servers pause on a schedule)
-    break_status_url: str = Field(default="https://spotbye.qzz.io/api/status")
+    break_status_url: str = Field(default="https://status.zarz.moe/api/status")
     break_poll_seconds: int = Field(default=60)
     break_gate_downloads: bool = Field(default=True)
     # Also stop a job that is already running when a scheduled break starts
