@@ -110,13 +110,13 @@ This repository is a modified fork of [NotLugozzi/Spotiflac-web](https://github.
 | `QUOTA_BACKOFF` / `QUOTA_CEILING` / `QUOTA_MEMORY_DAYS` | Cut after a penalty, ceiling factor, how long a penalty limits the ceiling | `0.8` / `0.9` / `7` |
 | `MIN_FREE_GB` | Hold jobs while the downloads disk has less than this many GB free (a running job stops, keeps what it has, and resumes once there's room); `0` = off | `10` |
 | `SPOTIFLAC_RETRY_MINUTES` | How long a failed job keeps retrying | `30` |
-| `SPOTIFLAC_REGISTRIES` | Extension registry URLs (comma-separated; empty = SpotiFLAC defaults) | *(empty)* |
+| `SPOTIFLAC_REGISTRIES` | Extension registry URLs (comma-separated). Official: `https://raw.githubusercontent.com/mornyeapp/Mornye-Extension/main/registry.json` (the old `spotiflacapp/spotiflac-extension` URL is gone) | *(empty)* |
 | `SPOTIFLAC_DEBUG` | Verbose SpotiFLAC / Turnstile logging | `0` |
 | `SPOTIFLAC_PLAYLIST_FOLDER_STRUCTURE` | Top folder for playlist downloads | `{playlist_name}` |
 | `SPOTIFLAC_FOLDER_STRUCTURE` | Folders below it (and for albums/tracks) | `{album_artist}/[{year}] {album}` |
 | `SPOTIFLAC_ALBUM_TRACK_FORMAT` / `SPOTIFLAC_SINGLE_TRACK_FORMAT` | File name (`{track}` is the album track number) | `{track} - {artists} - {title}` |
 | `HISTORY_SKIP_REDOWNLOAD` | Don't re-download tracks in Track History, even if the file was moved away | `true` |
-| `BREAK_STATUS_URL` | Download-server status page polled for scheduled breaks | `https://spotbye.qzz.io/api/status` |
+| `BREAK_STATUS_URL` | Download-server status page polled for scheduled breaks | `https://status.zarz.moe/api/status` |
 | `BREAK_POLL_SECONDS` / `BREAK_GATE_DOWNLOADS` | Poll interval; hold the queue during breaks | `60` / `true` |
 | `DISCOVERY_MAX_API_CALLS` / `DISCOVERY_MIN_INTERVAL_HOURS` | Spotify API budget per Discovery run; minimum time between full runs | `40` / `24` |
 | `SPOTIFY_DISCOVERY_MAX_PLAYLISTS` / `SPOTIFY_DISCOVERY_MAX_CATEGORIES` | Discovery size per category / number of categories | `20` / `15` |
